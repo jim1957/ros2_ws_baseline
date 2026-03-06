@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<robot name="mecanum_bot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== PARAMETERS ===== -->
+  <xacro:property name="wheel_radius" value="0.0485"/>
+  <xacro:property name="wheel_width" value="0.037"/>
+  <xacro:property name="wheel_mass" value="0.15"/>
+
+  <xacro:property name="wheel_sep_x" value="0.3048"/>
+  <xacro:property name="wheel_sep_y" value="0.2286"/>
+
+  <!-- ===== BASE ===== -->
+  <link name="base_link">
+    <inertial>
+      <mass value="5.0"/>
+      <inertia ixx="0.05" iyy="0.05" izz="0.1"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <box size="0.30 0.29 0.05"/>
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.30 0.29 0.05"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ===== WHEEL MACRO ===== -->
+  <xacro:macro name="wheel" params="name x y">
+    <link name="${name}">
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <inertia ixx="0.00012" iyy="0.00012" izz="0.00023"
+                 ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+
+      <visual>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </visual>
+
+      <collision>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} 0.0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ===== WHEELS ===== -->
+  <xacro:wheel name="wheel_fl" x="${ wheel_sep_x/2}" y="${ wheel_sep_y/2}"/>
+  <xacro:wheel name="wheel_fr" x="${ wheel_sep_x/2}" y="-${wheel_sep_y/2}"/>
+  <xacro:wheel name="wheel_rl" x="-${wheel_sep_x/2}" y="${ wheel_sep_y/2}"/>
+  <xacro:wheel name="wheel_rr" x="-${wheel_sep_x/2}" y="-${wheel_sep_y/2}"/>
+
+  <!-- ===== GAZEBO MECANUM PLUGIN ===== -->
+  <gazebo>
+    <plugin name="mecanum_drive" filename="libgazebo_ros_mecanum_drive.so">
+      <ros>
+        <remapping>cmd_vel:=/cmd_vel</remapping>
+        <remapping>odom:=/odom</remapping>
+      </ros>
+
+      <wheel_radius>0.0485</wheel_radius>
+      <wheel_separation_x>0.3048</wheel_separation_x>
+      <wheel_separation_y>0.2286</wheel_separation_y>
+
+      <front_left_wheel>wheel_fl_joint</front_left_wheel>
+      <front_right_wheel>wheel_fr_joint</front_right_wheel>
+      <rear_left_wheel>wheel_rl_joint</rear_left_wheel>
+      <rear_right_wheel>wheel_rr_joint</rear_right_wheel>
+
+      <publish_odom>true</publish_odom>
+      <publish_wheel_tf>true</publish_wheel_tf>
+      <update_rate>50</update_rate>
+    </plugin>
+  </gazebo>
+
+</robot>
