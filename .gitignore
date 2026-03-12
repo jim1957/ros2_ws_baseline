@@ -10,7 +10,18 @@ __pycache__/
 *.pyd
 *.swp
 *.swo
-
+*.egg-info/
 # VSCode / IDE
 .vscode/
 .idea/
+
+# OS
+.DS_Store
+*~
+# Archives
+*.zip
+*.tar
+*.gz
+
+# ROS bags
+*.bag

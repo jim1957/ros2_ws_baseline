@@ -1,7 +1,9 @@
+
+
 #!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node
-
+from std_msgs.msg import Float64MultiArray
 
 class MirobotCartesianSender(Node):
     def __init__(self):
@@ -10,32 +12,50 @@ class MirobotCartesianSender(Node):
         # TASK 1: CREATE PUBLISHER
         # Publish to topic: "/mirobot/command_cartesian"
         # Message type: Float64MultiArray
-        self.publisher_ = None  # Replace with self.create_publisher(...)
+
+        self.publisher_ = self.create_publisher(Float64MultiArray, "/mirobot/command_cartesian", 10)
 
         # TASK 2: DEFINE YOUR SEQUENCE
 
+        # test_sequence_mm = [
+        #     # 1. Home
+        #     [198.6, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
+        #     # 2. X-Axis Test
+        #     [230.0, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
+        #     [170.0, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
+        #     [198.6, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
+        #     # 3. Y-Axis Test
+        #     [198.6, 50.0, 230.0, 0.0, 0.0, 0.0, 1.0],
+        #     [198.6, -50.0, 230.0, 0.0, 0.0, 0.0, 1.0],
+        #     [198.6, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
+        #     # 4. Z-Axis Test
+        #     [198.6, 0.0, 260.0, 0.0, 0.0, 0.0, 1.0],
+        #     [198.6, 0.0, 200.0, 0.0, 0.0, 0.0, 1.0],
+        # ]
+        
         test_sequence = [
-            # 1. Home
-            [198.6, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
-            # 2. X-Axis Test
-            [230.0, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
-            [170.0, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
-            [198.6, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
-            # 3. Y-Axis Test
-            [198.6, 50.0, 230.0, 0.0, 0.0, 0.0, 1.0],
-            [198.6, -50.0, 230.0, 0.0, 0.0, 0.0, 1.0],
-            [198.6, 0.0, 230.0, 0.0, 0.0, 0.0, 1.0],
-            # 4. Z-Axis Test
-            [198.6, 0.0, 260.0, 0.0, 0.0, 0.0, 1.0],
-            [198.6, 0.0, 200.0, 0.0, 0.0, 0.0, 1.0],
-        ]
+             [0.1986, 0.0, 0.23, 0.0, 0.0, 0.0,     1],
+             [0.23, 0.0, 0.23, 0.0, 0.0, 0.0,       1],
+             [0.17, 0.0, 0.23, 0.0, 0.0, 0.0,       1],
+             [0.1986, 0.0, 0.23, 0.0, 0.0, 0.0,     1],
+             [0.1986, 0.05, 0.23, 0.0, 0.0, 0.0,    1],
+             [0.1986, -0.05, 0.23, 0.0, 0.0, 0.0,   1],
+             [0.1986, 0.0, 0.23, 0.0, 0.0, 0.0,     1],
+             [0.1986, 0.0, 0.26, 0.0, 0.0, 0.0,     1],
+             [0.1986, 0.0, 0.2, 0.0, 0.0, 0.0,      1]]
+        
+        
+        # Convert test sequence to meters need to manual adjust the last column time
+        #test_sequence = [[x / 1000 for x in sublist] for sublist in test_sequence_mm]
+        
 
-        # Format: [X(mm), Y(mm), Z(mm), Roll(deg), Pitch(deg), Yaw(deg), DURATION(sec)]
+# Format: [X(mm), Y(mm), Z(mm), Roll(deg), Pitch(deg), Yaw(deg), DURATION(sec)]
         # Note: The 7th argument is how long the robot waits before the NEXT move.
         self.coord_sequence = [
             # Example: [198.6, 0.0, 230.0, 0.0, 0.0, 0.0, 2.0],
             # Add your points here...
         ]
+        self.coord_sequence = test_sequence  # Use the test sequence defined above
 
         self.index = 0
 
@@ -62,7 +82,9 @@ class MirobotCartesianSender(Node):
 
         # TASK 4: PUBLISH
         # Create Float64MultiArray, assign coords to .data, and publish
-
+        msg = Float64MultiArray()
+        msg.data = coords
+        self.publisher_.publish(msg)
         self.get_logger().info(
             f"Step {self.index}: Target {coords}. Waiting {duration}s"
         )

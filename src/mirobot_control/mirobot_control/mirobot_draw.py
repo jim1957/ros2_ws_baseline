@@ -12,6 +12,7 @@ import numpy as np
 import os
 import math
 import subprocess  # To run 'ros2 param set'
+import signal
 from ament_index_python.packages import get_package_share_directory
 
 # --- CALIBRATED WORKSPACE ---
@@ -39,8 +40,10 @@ class MirobotDrawUI(Node):
 
         # 2. Robot Model
         try:
-            pkg_share = get_package_share_directory("mirobot_control_pkg")
-            urdf_file = os.path.join(pkg_share, "urdf", "mirobot.urdf")
+        #    pkg_share = get_package_share_directory("mirobot_control_pkg")
+        #    urdf_file = os.path.join(pkg_share, "urdf", "mirobot.urdf")
+            pkg_share = get_package_share_directory("mirobot_description")
+            urdf_file = os.path.join(pkg_share, "urdf", "mirobot_description.urdf")
             self.chain = ikpy.chain.Chain.from_urdf_file(urdf_file)
         except Exception as e:
             self.get_logger().warn(f"Could not load URDF: {e}")
@@ -56,9 +59,17 @@ class MirobotDrawUI(Node):
         self.font = pygame.font.SysFont("Arial", 18)
 
         # Load Background & Flip
-        bg_path = os.path.expanduser(
-            "~/ros2_ws/src/mirobot_control/resource/Background.png"
-        )
+        try:
+            #bg_path = os.path.expanduser(
+            #"~/ros2_ws/src/mirobot_control/resource/Background.png"
+            #)     #Changed absolute to relative path
+            pkg_share = get_package_share_directory("mirobot_control")
+            bg_path = os.path.join(pkg_share, "resource", "Background.png")
+        except Exception:
+            # Fallback to hardcoded path if package not found
+            bg_path = os.path.expanduser(
+                "~/courses/autonomy/midterm/ros2_ws/src/mirobot_control/resource/Background.png"
+            )
         try:
             self.bg_image = pygame.image.load(bg_path)
             # FLIP: Horizontal=True, Vertical=False
@@ -91,6 +102,14 @@ class MirobotDrawUI(Node):
         self.input_speed = pygame.Rect(620, 540, 60, 40)
 
         self.active_input = None  # Tracks which box is focused
+        self.shutdown_requested = False
+
+        # Setup signal handler for clean Ctrl+C
+        signal.signal(signal.SIGINT, self._signal_handler)
+
+    def _signal_handler(self, signum, frame):
+        """Handle Ctrl+C gracefully."""
+        self.shutdown_requested = True
 
     def screen_to_robot(self, u, v):
         # --- FIXED MAPPING (Inverted Y-axis logic) ---
@@ -186,8 +205,11 @@ class MirobotDrawUI(Node):
 
     def run(self):
         running = True
-        while running:
-            rclpy.spin_once(self, timeout_sec=0)
+        while running and rclpy.ok() and not self.shutdown_requested:
+            try:
+                rclpy.spin_once(self, timeout_sec=0.01)
+            except KeyboardInterrupt:
+                break
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -287,15 +309,26 @@ class MirobotDrawUI(Node):
 
             pygame.display.flip()
             self.clock.tick(30)
-        pygame.quit()
 
 
 def main(args=None):
     rclpy.init(args=args)
-    node = MirobotDrawUI()
-    node.run()
-    node.destroy_node()
-    rclpy.shutdown()
+    node = None
+    try:
+        node = MirobotDrawUI()
+        node.run()
+    except KeyboardInterrupt:
+        pass
+    except Exception as e:
+        if node:
+            node.get_logger().error(f"Unexpected error: {e}")
+        raise
+    finally:
+        pygame.quit()
+        if node:
+            node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":
